@@ -104,8 +104,10 @@
       return view;
     };
     const size = (view) => {
-      view.W = view.stage.clientWidth;
-      view.H = view.stage.clientHeight;
+      const W = view.stage.clientWidth, H = view.stage.clientHeight;
+      if (!W || !H) return; // not laid out (hidden, or a zero-size frame): keep the last size
+      view.W = W;
+      view.H = H;
       if (view.scene.resize) view.scene.resize(view.W, view.H);
     };
     const draw = (view, p, now, dt, released) => {
@@ -1627,54 +1629,204 @@ class GlassDrops {
     ctx.globalAlpha = 1;
   }
 
-  // ---- The storm passes: the rain thins, the clouds part, a rainbow sweeps across. ----
+  // ---- The storm passes: light breaks through. Sun shafts come through the parting clouds, the
+  // clouds catch a rim of sun, and a rainbow is drawn across the sky by a front of light: a soft
+  // prismatic bow (added, like light, onto the sky), a faint reversed secondary bow, the sky brighter
+  // inside the bow, the feet lost in mist. Drops falling through the bow light up in its colours. ----
   function storm() {
     const N = 150, rx = new Float32Array(N), ry = new Float32Array(N), rl = new Float32Array(N), rv = new Float32Array(N);
     const CLOUDS = [
       { x: 0.04, y: -0.02, w: 0.44, dir: -1 }, { x: 0.52, y: -0.05, w: 0.52, dir: 1 },
       { x: 0.24, y: 0.12, w: 0.34, dir: -1 }, { x: 0.66, y: 0.15, w: 0.36, dir: 1 },
     ];
-    const BANDS = ['#D9531F', '#F0913A', '#FDDE74', '#7CC08B', '#85D6FC'];
+    // Inside to outside, as in a primary bow.
+    const SPECTRUM = [[138, 92, 255], [74, 139, 255], [63, 208, 224], [95, 224, 138], [255, 227, 106], [255, 154, 60], [255, 74, 58]];
+    const SHAFTS = [{ a: 0.95, w: 0.05, ph: 0 }, { a: 1.08, w: 0.035, ph: 1.7 }, { a: 1.2, w: 0.06, ph: 3.1 }, { a: 1.33, w: 0.03, ph: 4.4 }, { a: 1.45, w: 0.045, ph: 5.6 }];
+    const SPRITE_SCALE = 0.5;
+    let bow = null, mask = null, glint = null, sky = null, geo = null;
+
+    const glow = (r, g, b) => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(0.25, `rgba(${r},${g},${b},0.45)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      return c;
+    };
+
+    /** The bow, once per size, at half resolution (it is all soft light). */
+    function buildBow(W, H) {
+      const cx = W / 2, cy = H * 0.64, R = Math.min(W * 0.46, H * 0.5), bw = R * 0.2, r0 = R - bw;
+      const R2 = R * 1.34, bw2 = bw * 1.35;
+      geo = { cx, cy, R, r0, bw };
+      const sw = Math.ceil(W * SPRITE_SCALE), sh = Math.ceil(cy * SPRITE_SCALE) + 2;
+      bow = bow || document.createElement('canvas'); bow.width = sw; bow.height = sh;
+      mask = mask || document.createElement('canvas'); mask.width = sw; mask.height = sh;
+      const g = bow.getContext('2d');
+      g.setTransform(SPRITE_SCALE, 0, 0, SPRITE_SCALE, 0, 0);
+      const outer = R2 + bw2;
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, outer);
+      const at = (r) => clamp(r / outer);
+      // Brighter sky inside the bow, dark (nothing added) between the bows.
+      gr.addColorStop(0, 'rgba(255, 236, 214, 0.03)');
+      gr.addColorStop(at(r0 * 0.9), 'rgba(255, 236, 214, 0.1)');
+      // Primary: violet inside to red outside, each colour's strength rising and falling across the band.
+      const steps = 14;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps, f = u * (SPECTRUM.length - 1), j = Math.min(SPECTRUM.length - 2, Math.floor(f)), m = f - j;
+        const c = SPECTRUM[j].map((v, k) => Math.round(v + (SPECTRUM[j + 1][k] - v) * m));
+        const a = 0.62 * Math.pow(Math.sin(Math.PI * u), 0.8);
+        gr.addColorStop(at(r0 + bw * u), `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`);
+      }
+      // Secondary: fainter, wider, colours reversed.
+      gr.addColorStop(at(R2 - 1), 'rgba(0,0,0,0)');
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps, f = (1 - u) * (SPECTRUM.length - 1), j = Math.min(SPECTRUM.length - 2, Math.floor(f)), m = f - j;
+        const c = SPECTRUM[j].map((v, k) => Math.round(v + (SPECTRUM[j + 1][k] - v) * m));
+        const a = 0.2 * Math.sin(Math.PI * u);
+        gr.addColorStop(at(R2 + bw2 * u), `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`);
+      }
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.clearRect(0, 0, W, cy + 4);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, W, cy + 4);
+      // The feet fade into the mist above the horizon line.
+      g.globalCompositeOperation = 'destination-out';
+      const fade = g.createLinearGradient(0, cy - R * 0.55, 0, cy);
+      fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+      g.fillStyle = fade;
+      g.fillRect(0, cy - R * 0.55, W, R * 0.55 + 4);
+      g.globalCompositeOperation = 'source-over';
+    }
+
     return {
-      still: 0.62,
-      resize(W, H) {
+      still: 0.66,
+      resize(W, H, ctx) {
         for (let i = 0; i < N; i++) { rx[i] = rand(-0.1, 1.05) * W; ry[i] = rand(0, H); rl[i] = rand(14, 26); rv[i] = rand(700, 1000); }
+        sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#0A1730'); sky.addColorStop(1, '#E8622B');
+        glint = glint || glow(255, 246, 228);
+        buildBow(W, H);
       },
       frame(ctx, p, t, dt, W, H) {
-        // Rainbow: drawn from its left foot up and over, as the clouds clear.
-        const k = smooth(seg(p, 0.3, 0.74));
-        if (k > 0) {
-          const cx = W / 2, cy = H * 0.64, R = Math.min(W * 0.46, H * 0.5), bw = R * 0.075; // arched over the words
-          ctx.lineWidth = bw + 1;
-          ctx.lineCap = 'butt';
-          BANDS.forEach((c, i) => {
-            ctx.strokeStyle = c;
-            ctx.beginPath();
-            ctx.arc(cx, cy, R - bw * (i + 0.5), Math.PI, Math.PI + Math.PI * k);
-            ctx.stroke();
-          });
+        const { cx, cy, R, r0, bw } = geo;
+        const part = ease(seg(p, 0.08, 0.72));
+        const light = smooth(seg(p, 0.16, 0.55)) * (1 - 0.4 * seg(p, 0.85, 1));
+        const k = smooth(seg(p, 0.3, 0.7)); // how much of the bow the light has drawn
+
+        // The sky itself, so light can be added to it.
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Sun shafts from high on the left, through the gaps: feathered (a wide faint pass under a
+        // narrow one) and gone before the bottom edge, where the next chapter begins.
+        if (light > 0.01) {
+          const ox = -W * 0.12, oy = -H * 0.45;
+          for (const sh of SHAFTS) {
+            const a = sh.a + Math.sin(t * 0.18 + sh.ph) * 0.025 - part * 0.06;
+            const ex = Math.cos(a), ey = Math.sin(a);
+            const len = (H * 0.86 - oy) / ey; // reaches 86% down the bridge, no further
+            const gr = ctx.createLinearGradient(ox, oy, ox + ex * len, oy + ey * len);
+            gr.addColorStop(0.25, 'rgba(255, 214, 150, 0)');
+            gr.addColorStop(0.55, 'rgba(255, 214, 150, 1)');
+            gr.addColorStop(1, 'rgba(255, 214, 150, 0)');
+            ctx.fillStyle = gr;
+            const w0 = sh.w * (0.8 + 0.2 * Math.sin(t * 0.5 + sh.ph));
+            for (const [wm, am] of [[2.2, 0.05], [1.3, 0.07], [0.6, 0.08]]) {
+              const w = w0 * wm;
+              ctx.globalAlpha = am * light;
+              ctx.beginPath();
+              ctx.moveTo(ox, oy);
+              ctx.lineTo(ox + Math.cos(a - w) * len * 1.02, oy + Math.sin(a - w) * len * 1.02);
+              ctx.lineTo(ox + Math.cos(a + w) * len * 1.02, oy + Math.sin(a + w) * len * 1.02);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.globalAlpha = 1;
         }
-        // Rain: the last of it, thinning out.
-        const rain = 1 - smooth(seg(p, 0.12, 0.6));
+
+        // The bow, drawn from its left foot over the top by a front of light.
+        if (k > 0.001) {
+          let src = bow;
+          if (k < 0.999 && typeof ctx.createConicGradient === 'function') {
+            const m = mask.getContext('2d');
+            m.globalCompositeOperation = 'copy';
+            m.drawImage(bow, 0, 0);
+            m.globalCompositeOperation = 'destination-in';
+            const cg = m.createConicGradient(Math.PI, cx * SPRITE_SCALE, cy * SPRITE_SCALE);
+            const edge = k * 0.5;
+            cg.addColorStop(0, 'rgba(0,0,0,1)');
+            cg.addColorStop(Math.max(0, edge - 0.05), 'rgba(0,0,0,1)');
+            cg.addColorStop(edge, 'rgba(0,0,0,0)');
+            cg.addColorStop(1, 'rgba(0,0,0,0)');
+            m.fillStyle = cg;
+            m.fillRect(0, 0, mask.width, mask.height);
+            m.globalCompositeOperation = 'source-over';
+            src = mask;
+          }
+          ctx.globalAlpha = (0.55 + 0.45 * light) * (0.92 + 0.08 * Math.sin(t * 1.3));
+          ctx.drawImage(src, 0, 0, src.width / SPRITE_SCALE, src.height / SPRITE_SCALE);
+          ctx.globalAlpha = 1;
+
+          // A flare at the drawing front; once drawn, a glint that keeps travelling along the bow.
+          const rm = r0 + bw * 0.5;
+          const spot = (ang, size, alpha) => {
+            const x = cx + Math.cos(ang) * rm, y = cy + Math.sin(ang) * rm;
+            if (y > cy - R * 0.2) alpha *= clamp((cy - y) / (R * 0.35));
+            if (alpha <= 0.01) return;
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(glint, x - size / 2, y - size / 2, size, size);
+          };
+          if (k < 0.999) spot(Math.PI + Math.PI * k, bw * 2.6, 0.75 * Math.sin(Math.PI * Math.min(1, k * 1.15)));
+          const g = (t * 0.07) % 1;
+          spot(Math.PI + Math.PI * g, bw * 2.2, 0.32 * k * Math.sin(Math.PI * g));
+          ctx.globalAlpha = 1;
+        }
+        ctx.globalCompositeOperation = 'source-over';
+
+        // Rain: the last of it; drops passing through the bow light up in its colours.
+        const rain = 1 - smooth(seg(p, 0.12, 0.62));
         const n = Math.round(N * rain);
         if (n) {
-          ctx.strokeStyle = 'rgba(243, 234, 211, 0.42)';
           ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(243, 234, 211, 0.4)';
           ctx.beginPath();
+          const lit = [];
           for (let i = 0; i < n; i++) {
             ry[i] += rv[i] * dt; rx[i] += rv[i] * dt * 0.18;
             if (ry[i] > H) { ry[i] = -rl[i]; rx[i] = rand(-0.1, 1.05) * W; }
-            ctx.moveTo(rx[i], ry[i]); ctx.lineTo(rx[i] + rl[i] * 0.18, ry[i] + rl[i]);
+            const d = Math.hypot(rx[i] - cx, ry[i] - cy), u = (d - r0) / bw;
+            // lit only where the bow is drawn: angles from the left foot (pi) round to pi + pi*k
+            if (k > 0.05 && ry[i] < cy && u > 0 && u < 1 && Math.atan2(ry[i] - cy, rx[i] - cx) + Math.PI * 2 <= Math.PI * (1 + k)) lit.push(i, u);
+            else { ctx.moveTo(rx[i], ry[i]); ctx.lineTo(rx[i] + rl[i] * 0.18, ry[i] + rl[i]); }
           }
           ctx.stroke();
+          if (lit.length) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.lineWidth = 2;
+            for (let j = 0; j < lit.length; j += 2) {
+              const i = lit[j], c = SPECTRUM[Math.min(SPECTRUM.length - 1, Math.floor(lit[j + 1] * SPECTRUM.length))];
+              ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.95 * k).toFixed(2)})`;
+              ctx.beginPath(); ctx.moveTo(rx[i], ry[i]); ctx.lineTo(rx[i] + rl[i] * 0.18, ry[i] + rl[i]); ctx.stroke();
+            }
+            ctx.globalCompositeOperation = 'source-over';
+          }
         }
-        // Clouds: part to either side and lighten as they go.
-        const part = ease(seg(p, 0.08, 0.72));
+
+        // Clouds: part to either side; the sun catches their upper-left edges.
         const body = part < 0.5 ? '#2E3A5E' : '#4A5878', shade = part < 0.5 ? '#1B2440' : '#2E3A5E';
         CLOUDS.forEach((c, i) => {
-          const w = Math.min(c.w * W, 460);
-          const x = c.x * W + c.dir * part * W * 0.75 + Math.sin(t * 0.3 + i) * 6;
-          cloud(ctx, x, c.y * H, w, body, shade, 1 - 0.3 * part);
+          const w = Math.min(c.w * W, 460), s = w / 240;
+          const x = c.x * W + c.dir * part * W * 0.75 + Math.sin(t * 0.3 + i) * 6, y = c.y * H;
+          if (light > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = light * 0.9;
+            ctx.translate(x - 4 * s, y - 4 * s); ctx.scale(s, s);
+            ctx.fillStyle = '#FFC98A'; ctx.fill(CLOUD);
+            ctx.restore();
+          }
+          cloud(ctx, x, y, w, body, shade, 1);
         });
       },
     };
@@ -1817,7 +1969,7 @@ class GlassDrops {
       W = el.clientWidth; H = el.clientHeight;
       if (!W || !H) return;
       ctx = fitCanvas(canvas, W, H, 1.6e6);
-      if (scene.resize) scene.resize(W, H);
+      if (scene.resize) scene.resize(W, H, ctx);
       draw(performance.now());
     };
     new ResizeObserver(resize).observe(el);
