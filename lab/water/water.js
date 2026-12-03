@@ -1,7 +1,8 @@
 /* Water chapter scroll prototype.
  * Native scroll drives everything: a requestAnimationFrame loop reads the section's position
- * and maps it to progress 0..1. No wheel or touch listeners, no snapping. The loop runs only
- * while the chapter is on screen. */
+ * and maps it to progress 0..1. No snapping, no wheel listeners; the only touch listeners are
+ * passive ones that watch fingers for wiping the glass. The loop runs only while the chapter is
+ * on screen. */
 (() => {
   'use strict';
 
@@ -325,24 +326,82 @@
     view.resize();
     travel = Math.max(1, section.offsetHeight - template.offsetHeight);
   };
+  // Rain on the glass, over the whole stage; kept off the words band.
+  const glass = new GlassDrops(template.querySelector('.glass'), 2);
+  const copyEl = template.querySelector('.copy');
+  const measureGlass = () => {
+    const W = template.clientWidth, H = template.clientHeight;
+    glass.resize(W, H);
+    const s = template.getBoundingClientRect(), c = copyEl.getBoundingClientRect(), pad = 10;
+    glass.setMask({ l: c.left - s.left - pad, t: c.top - s.top - pad, r: c.right - s.left + pad, b: c.bottom - s.top + pad },
+      Math.max(44, Math.min(W, H) * 0.09));
+  };
   measure();
-  new ResizeObserver(measure).observe(template);
+  measureGlass();
+  const ro = new ResizeObserver(() => { measure(); measureGlass(); });
+  ro.observe(template);
+  ro.observe(copyEl);
 
-  const progress = () => clamp(-section.getBoundingClientRect().top / travel);
+  // Frame timing, only with #perf in the URL: window.__waterPerf holds per-frame averages.
+  const perf = location.hash === '#perf' ? (window.__waterPerf = { frames: 0, sceneMs: 0, glassMs: 0, maxMs: 0, drops: 0 }) : null;
 
-  let raf = 0;
+  let raf = 0, stageTop = 0, glassLast = 0;
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
-    view.render(progress(), now);
+    const t0 = perf ? performance.now() : 0;
+    const top = section.getBoundingClientRect().top;
+    stageTop = top + clamp(-top, 0, travel); // where the sticky stage sits in the viewport
+    const p = clamp(-top / travel);
+    view.render(p, now);
+    const t1 = perf ? performance.now() : 0;
+    const dt = glassLast ? clamp((now - glassLast) / 1000, 0, 0.05) : 0;
+    glassLast = now;
+    // Drops fade out as the chapter releases and scrolls away.
+    const released = Math.max(0, -top - travel);
+    glass.step(dt, rainDensity(p));
+    glass.draw(1 - seg(released, 0, template.clientHeight * 0.35));
+    if (perf) {
+      const t2 = performance.now();
+      perf.frames++; perf.drops = glass.n;
+      perf.sceneMs += t1 - t0; perf.glassMs += t2 - t1; perf.maxMs = Math.max(perf.maxMs, t2 - t0);
+    }
   };
-  const start = () => { if (!raf) { view.last = 0; raf = requestAnimationFrame(frame); } };
+  const start = () => { if (!raf) { view.last = 0; glassLast = 0; raf = requestAnimationFrame(frame); } };
   const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
 
   new IntersectionObserver((entries) => {
     entries[entries.length - 1].isIntersecting ? start() : stop();
   }, { rootMargin: '80px 0px' }).observe(section);
 
-  view.render(progress(), performance.now());
+  view.render(clamp(-section.getBoundingClientRect().top / travel), performance.now());
+
+  // Wiping: a moving cursor, or a finger dragged across the glass, clears drops along its path.
+  // Listeners are passive and only watch: scrolling is never blocked or redirected. Touch uses
+  // touch events because pointer events are cancelled as soon as the browser starts scrolling.
+  let mouse = null;
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !raf) { mouse = null; return; }
+    const x = e.clientX, y = e.clientY - stageTop;
+    if (mouse) glass.wipe(mouse[0], mouse[1], x, y, 20);
+    mouse = [x, y];
+  }, { passive: true });
+  document.documentElement.addEventListener('mouseleave', () => { mouse = null; });
+  const touches = new Map();
+  const touchStart = (e) => {
+    for (const t of e.changedTouches) touches.set(t.identifier, [t.clientX, t.clientY - stageTop]);
+  };
+  const touchMove = (e) => {
+    for (const t of e.changedTouches) {
+      const prev = touches.get(t.identifier), x = t.clientX, y = t.clientY - stageTop;
+      if (prev && raf) glass.wipe(prev[0], prev[1], x, y, 26);
+      touches.set(t.identifier, [x, y]);
+    }
+  };
+  const touchEnd = (e) => { for (const t of e.changedTouches) touches.delete(t.identifier); };
+  window.addEventListener('touchstart', touchStart, { passive: true });
+  window.addEventListener('touchmove', touchMove, { passive: true });
+  window.addEventListener('touchend', touchEnd, { passive: true });
+  window.addEventListener('touchcancel', touchEnd, { passive: true });
 
   // A tap (click) is the user activation that lets the page vibrate. Scrolls don't count.
   document.addEventListener('click', () => {

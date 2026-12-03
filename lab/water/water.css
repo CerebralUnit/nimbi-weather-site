@@ -120,6 +120,16 @@ body {
 
 .rain { width: 100%; height: 100%; }
 
+/* Rain on the glass: over everything in the stage, the visitor's screen as a wet window. */
+.glass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .flash {
   background: #C9B8FF;
   opacity: 0;
@@ -255,6 +265,7 @@ body {
 /* Reduced motion: no pin. The script turns the stage into three stacked static panels. */
 .water.static { height: auto; background: none; }
 .water.static .stage { position: relative; min-height: 560px; }
+.water.static .glass { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
