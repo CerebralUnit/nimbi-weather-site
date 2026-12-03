@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#2E6FAE">
+<title>Water · Nimbi lab</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/oswald.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="water.css">
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="cloud" viewBox="0 0 240 110">
+    <circle cx="70" cy="62" r="34"/><circle cx="118" cy="46" r="44"/><circle cx="172" cy="64" r="32"/>
+    <rect x="34" y="62" width="176" height="40" rx="20"/>
+  </symbol>
+</svg>
+
+<header class="block intro">
+  <p class="kicker">nimbiweather.app · lab</p>
+  <h1 class="display">Water</h1>
+  <p>A scroll prototype of the first chapter. Keep scrolling: the chapter holds still while the weather turns.</p>
+  <p class="cue" aria-hidden="true">↓</p>
+</header>
+
+<section class="water" aria-label="Water chapter">
+  <div class="stage" data-stage="0">
+    <div class="clouds" aria-hidden="true">
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+    </div>
+
+    <div class="city" aria-hidden="true">
+      <img class="far" src="img/city-far.webp" width="837" height="383" alt="" decoding="async">
+      <img class="mid" src="img/city-mid.webp" width="723" height="332" alt="" decoding="async">
+      <img class="near" src="img/city-near.webp" width="526" height="430" alt="" decoding="async">
+      <div class="ground"></div>
+    </div>
+
+    <canvas class="rain" aria-hidden="true"></canvas>
+    <div class="flash" aria-hidden="true"></div>
+
+    <div class="content">
+      <div class="phone-slot">
+        <div class="phone">
+          <div class="phone-shadow" aria-hidden="true"></div>
+          <div class="bezel">
+            <div class="screen">
+              <img class="on" src="img/screen-cloudy.webp" width="600" height="1234" alt="Nimbi main screen: 72°, a few clouds" decoding="async">
+              <img src="img/screen-rain.webp" width="600" height="1258" alt="Nimbi precipitation page: the rain basin filling" decoding="async">
+              <img src="img/screen-storm.webp" width="600" height="1258" alt="Nimbi main screen in a storm, lightning across the numerals" decoding="async">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy">
+        <p class="kicker">Water</p>
+        <div class="lines">
+          <h2 class="display on">Clouds roll in.</h2>
+          <h2 class="display" aria-hidden="true">Tilt it. Spill it.</h2>
+          <h2 class="display" aria-hidden="true">Feel the thunder.</h2>
+        </div>
+        <div class="dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+        <p class="hint" aria-hidden="true">Tap to feel it</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="block outro">
+  <h2 class="display">The storm passes.</h2>
+  <p>End of the Water chapter prototype.</p>
+  <p><a href="#">Back to top</a></p>
+</footer>
+
+<script src="water.js"></script>
+</body>
+</html>
