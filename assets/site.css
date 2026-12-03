@@ -1,5 +1,5 @@
 /* nimbiweather.app: one stylesheet for every page. Mobile first.
- * Shared chapter layout (ported from lab/shared/chapter.css), then each chapter's scene, then the
+ * Shared chapter layout (from the lab prototypes), then each chapter's scene, then the
  * hero, the bridges between chapters, the footer and the plain text pages. */
 
 @font-face {

@@ -1,8 +1,8 @@
 /* nimbiweather.app: one script for the homepage. The hero (a sun and long shadows that swing with
- * scroll), then the Water, Sky and Air chapters on the shared chapter engine. Ported from lab/;
+ * scroll), then the Water, Sky and Air chapters on the shared chapter engine, from the lab prototypes;
  * the lab pages keep their own copies. Plain script, no build step. */
 
-/* Chapter engine, shared by water, sky and air (ported from lab/shared/chapter.js).
+/* Chapter engine, shared by water, sky and air.
  *
  * Native scroll drives everything: a requestAnimationFrame loop reads the pinned section's
  * position and maps it to progress 0..1 through three stages. No snapping and no wheel

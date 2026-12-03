@@ -1,9 +1,0 @@
-/* Sky chapter: colors. Layout and phone come from ../shared/chapter.css; the world is one canvas. */
-
-:root { --accent: #D9531F; }
-.chapter { background: #E8622B; }
-/* The phone's shadow is drawn in the world, in the same light as everything else. */
-.phone-shadow { display: none; }
-
-/* Golden hour: the sky turns light, so the words turn dark. */
-.stage[data-stage="1"] { color: #3A1A10; --text-shadow: rgba(255, 226, 170, 0.45); }
