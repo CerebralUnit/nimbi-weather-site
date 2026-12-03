@@ -1486,8 +1486,11 @@ class GlassDrops {
       g.textBaseline = 'alphabetic';
       if ('letterSpacing' in g) g.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
       const text = cs.textTransform === 'uppercase' ? el.textContent.toUpperCase() : el.textContent;
-      const m = g.measureText(text);
-      g.fillText(text, b.l, b.t + (m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.9));
+      // The baseline where the page put it: the font's ascent plus descent sits centred in the box
+      // (an inline-block word's box is its line height, which here is less than the font's).
+      const m = g.measureText(text), fs = parseFloat(cs.fontSize);
+      const asc = m.fontBoundingBoxAscent || fs * 0.9, desc = m.fontBoundingBoxDescent || fs * 0.25;
+      g.fillText(text, b.l, b.t + (b.h - asc - desc) / 2 + asc);
     }
     if (pill) {
       const b = boxOf(pill);
