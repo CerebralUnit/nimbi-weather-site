@@ -1,0 +1,234 @@
+/* Shared by the lab chapters (water, sky, air): page, pinned stage, phone, copy. Mobile first.
+ * A chapter's own stylesheet adds its scene layers and colors. */
+
+@font-face {
+  font-family: "Oswald";
+  src: url("fonts/oswald.ttf") format("truetype");
+  font-weight: 200 700;
+  font-display: swap;
+}
+
+:root {
+  --blue: #2E6FAE;
+  --navy: #0F1F3B;
+  --cream: #F3EAD3;
+  --ink: #14223A;
+  --accent: var(--blue);
+  color-scheme: only light; /* opts out of browsers' forced dark mode: the palette is fixed */
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.display {
+  font-family: "Oswald", "Arial Narrow", sans-serif;
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.005em;
+  margin: 0;
+}
+
+.kicker {
+  font-family: "Oswald", "Arial Narrow", sans-serif;
+  font-weight: 500;
+  font-size: 0.8125rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  margin: 0 0 0.9rem;
+  opacity: 0.8;
+}
+
+/* Intro and outro: plain paper blocks, so the pin is felt starting and ending. */
+.block {
+  min-height: 75vh;
+  min-height: 75svh;
+  display: grid;
+  align-content: center;
+  gap: 0.25rem;
+  padding: 14vh 7vw;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+.block h1 { font-size: clamp(4rem, 22vw, 9rem); color: var(--accent); }
+.block h2 { font-size: clamp(2.6rem, 11vw, 5rem); color: var(--navy); }
+.block p { margin: 0.6rem 0 0; max-width: 32rem; }
+.block a { color: var(--accent); font-weight: 600; }
+.cue { font-size: 1.6rem; color: var(--accent); }
+.lab-nav { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+
+/* The chapter: 100 + 250 viewport heights; the stage pins for the 250.
+ * No scroll anchoring inside: when a stage's words change height, the browser would otherwise
+ * "correct" the scroll position to keep a pinned element still, which jumps the progress back. */
+.chapter {
+  position: relative;
+  height: 350vh;
+  height: 350svh;
+  overflow-anchor: none;
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  color: var(--cream);
+  isolation: isolate;
+  transition: color 0.6s ease;
+}
+
+/* Scene layers sit behind the content; overlays sit over the phone but under the words. */
+.layer, .overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.overlay { z-index: 2; }
+
+/* Content: phone above, copy below on narrow screens. */
+.content {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  gap: 3svh;
+  padding: calc(env(safe-area-inset-top) + 5svh) 6vw calc(env(safe-area-inset-bottom) + 6svh);
+}
+
+.phone-slot { position: relative; z-index: 1; min-height: 0; display: grid; place-items: center; }
+
+.phone {
+  --ph: min(56svh, 118vw, calc(100svh - 330px));
+  --pw: calc(var(--ph) * 0.4925);
+  --r: calc(var(--pw) * 0.14);
+  --L: 260svh;
+  position: relative;
+  width: var(--pw);
+  height: var(--ph);
+}
+
+/* Long hard diagonal shadow: the phone swept down-right, tangent to its rounded corners. */
+.phone-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--pw) + var(--L));
+  height: calc(var(--ph) + var(--L));
+  background: var(--phone-shadow, rgba(4, 10, 26, 0.26));
+  clip-path: polygon(
+    calc(var(--pw) - var(--r) * 0.293) calc(var(--r) * 0.293),
+    calc(var(--pw) - var(--r) * 0.293 + var(--L)) calc(var(--r) * 0.293 + var(--L)),
+    calc(var(--r) * 0.293 + var(--L)) calc(var(--ph) - var(--r) * 0.293 + var(--L)),
+    calc(var(--r) * 0.293) calc(var(--ph) - var(--r) * 0.293)
+  );
+  pointer-events: none;
+}
+
+.bezel {
+  position: relative;
+  height: 100%;
+  padding: calc(var(--pw) * 0.03);
+  border-radius: var(--r);
+  background: #0C0F16;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--r) - var(--pw) * 0.03);
+  background: #1A2B44;
+}
+.screen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.screen img.on { opacity: 1; }
+
+/* Above the phone's long shadow and the overlays. */
+.copy { position: relative; z-index: 3; text-align: center; width: 100%; max-width: 34rem; }
+.copy .display { text-shadow: 0 0.04em 0 var(--text-shadow, rgba(6, 12, 28, 0.35)); }
+
+.lines { display: grid; }
+.line {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translate3d(0, 0.25em, 0);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.line.on { opacity: 1; transform: none; }
+.line h2 { font-size: clamp(2.5rem, 11.5vw, 4.4rem); text-wrap: balance; }
+.line .sub { margin: 0.55rem 0 0; font-size: 1rem; opacity: 0.85; }
+
+.dots {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 1.1rem;
+}
+.dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.dots span.on { opacity: 1; transform: scale(1.3); }
+
+.hint {
+  display: inline-block;
+  margin: 1rem 0 0;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0s 0.4s;
+}
+.hint.show { opacity: 0.8; visibility: visible; transition: opacity 0.4s; }
+
+/* Wide: side by side. */
+@media (min-width: 820px) and (min-aspect-ratio: 1/1) {
+  .content {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
+    gap: 4vw;
+    padding: 6svh 7vw;
+  }
+  .phone { --ph: min(80svh, 760px); }
+  .copy { text-align: left; justify-self: start; max-width: none; }
+  .line h2 { font-size: clamp(3.4rem, 5.6vw, 6.6rem); text-wrap: balance; }
+  .dots { justify-content: flex-start; }
+}
+
+/* Reduced motion: no pin. The engine turns the stage into three stacked static panels. */
+.chapter.static { height: auto; background: none !important; }
+.chapter.static .stage { position: relative; min-height: 560px; }
+.chapter.static .live-only { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+  .chapter { height: auto; }
+  .stage { position: relative; }
+}

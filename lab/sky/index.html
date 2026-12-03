@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#E8622B">
+<title>Sky · Nimbi lab</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="../shared/fonts/oswald.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../shared/chapter.css">
+<link rel="stylesheet" href="sky.css">
+</head>
+<body>
+
+<header class="block intro">
+  <p class="kicker">nimbiweather.app · lab</p>
+  <h1 class="display">Sky</h1>
+  <p>A scroll prototype of the Sky chapter. Keep scrolling: the chapter holds still while the day goes by.</p>
+  <p class="cue" aria-hidden="true">↓</p>
+</header>
+
+<section class="chapter" id="sky" aria-label="Sky chapter">
+  <div class="stage" data-stage="0">
+    <canvas class="layer world" aria-hidden="true"></canvas>
+
+    <div class="content">
+      <div class="phone-slot">
+        <div class="phone">
+          <div class="phone-shadow" aria-hidden="true"></div>
+          <div class="bezel">
+            <div class="screen">
+              <img class="on" src="img/screen-noon.webp" width="600" height="1258" alt="Nimbi temperature page: lava numerals at 108°" decoding="async">
+              <img src="img/screen-golden.webp" width="600" height="1258" alt="Nimbi sun page: the study at golden hour" decoding="async">
+              <img src="img/screen-night.webp" width="600" height="1258" alt="Nimbi moon page: the bedroom under a full moon" decoding="async">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy">
+        <p class="kicker">Sky</p>
+        <div class="lines">
+          <div class="line on"><h2 class="display">Too hot? Grab the hose.</h2></div>
+          <div class="line" aria-hidden="true"><h2 class="display">Chase the light.</h2><p class="sub">The cat's already on it.</p></div>
+          <div class="line" aria-hidden="true"><h2 class="display">Jump on the bed.</h2></div>
+        </div>
+        <div class="dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="block outro">
+  <h2 class="display">Lights out.</h2>
+  <p>End of the Sky chapter prototype.</p>
+  <p class="lab-nav"><a href="#">Back to top</a> <a href="../water/">Water chapter</a> <a href="../air/">Air chapter</a></p>
+</footer>
+
+<script src="../shared/chapter.js"></script>
+<script src="sky.js"></script>
+</body>
+</html>
