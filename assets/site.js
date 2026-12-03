@@ -503,6 +503,10 @@ class GlassDrops {
   const canVibrate = typeof navigator.vibrate === 'function';
   const RUMBLE = [60, 40, 120, 50, 30];
   let unlocked = false; // set by the visitor's first tap (browsers require a user gesture to vibrate)
+  let struck = false, lastTap = 0; // the visitor has called down lightning; when they last did
+  // The storm's hint says what this device can do: a touch phone that vibrates feels the thunder.
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const HINT = coarse ? (canVibrate ? 'Tap to feel it' : 'Tap for lightning') : 'Click for lightning';
 
   // Stage 1 (0..1/3) cloudy, stage 2 (1/3..2/3) rain, stage 3 (2/3..1) storm.
   const SKY = ramp([[0.02, '#2E6FAE'], [0.30, '#52718C'], [0.60, '#445F7A'], [0.74, '#0F1F3B'], [1, '#0A1730']]);
@@ -551,9 +555,9 @@ class GlassDrops {
       };
     }
 
-    function makeBolt() {
+    function makeBolt(atX) {
       const paths = [];
-      let x = W * rand(0.12, 0.88), y = -10;
+      let x = atX === undefined ? W * rand(0.12, 0.88) : atX, y = -10;
       const end = H * rand(0.42, 0.68);
       const main = [[x, y]];
       while (y < end) {
@@ -577,8 +581,8 @@ class GlassDrops {
       return paths;
     }
 
-    function fire(now) {
-      flash = { t0: now, bolt: makeBolt() };
+    function fire(now, atX) {
+      flash = { t0: now, bolt: makeBolt(atX) };
       nextFlashAt = now + rand(1400, 4200);
       if (unlocked && canVibrate) navigator.vibrate(RUMBLE);
     }
@@ -725,14 +729,18 @@ class GlassDrops {
 
       wipe(x0, y0, x1, y1, r) { if (glass) glass.wipe(x0, y0, x1, y1, r); },
 
-      tap() {
-        // A tap during the storm strikes at once, so the first rumble comes right away.
-        const first = !unlocked;
+      tap(x) {
+        // Every tap in the storm calls down lightning where it landed (a rumble too, where the
+        // phone can vibrate), at most about three a second.
         unlocked = true;
-        if (first && s === 2) fire(performance.now());
+        const now = performance.now();
+        if (s !== 2 || now - lastTap < 320) return;
+        lastTap = now;
+        struck = true;
+        fire(now, x);
       },
 
-      hint: (st) => st === 2 && canVibrate && !unlocked,
+      hint: (st) => st === 2 && !struck,
     };
   }
 
@@ -745,12 +753,9 @@ class GlassDrops {
     scene: waterScene,
   });
 
-  // Any tap on the page counts as the user activation, not only taps on the stage.
-  document.addEventListener('click', () => {
-    if (unlocked) return;
-    unlocked = true;
-    if (view) view.updateHint();
-  });
+  for (const v of document.querySelectorAll('#water .hint')) v.textContent = HINT;
+  // Any tap on the page counts as the user activation for vibration, not only taps on the stage.
+  document.addEventListener('click', () => { unlocked = true; });
 })();
 
 
