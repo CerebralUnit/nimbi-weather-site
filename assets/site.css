@@ -392,18 +392,24 @@ body {
   .hero-art { --ph: min(78svh, 740px); margin-left: calc(var(--pw) * 0.42); }
 }
 
-/* ---- Between chapters: one line, over the last sky of one chapter turning into the next ---- */
+/* ---- Between chapters: one line, over the last sky of one chapter turning into the next.
+ * Not pinned; the canvas behind animates with the scroll (assets/site.js, Bridges). ---- */
 .bridge {
-  min-height: 60vh;
-  min-height: 60svh;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 90vh;
+  min-height: 90svh;
   display: grid;
   place-items: center;
   padding: 10svh 7vw;
   color: var(--cream);
   text-align: center;
 }
+.bridge-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .bridge h2 { font-size: clamp(2.6rem, 11vw, 5rem); text-shadow: 0 0.04em 0 rgba(6, 12, 28, 0.3); }
-.bridge-sky { background: linear-gradient(#0A1730, #E8622B); }
+.bridge .turn { display: inline-block; transform-origin: 15% 85%; will-change: transform; }
+.bridge-sky { background: linear-gradient(#0A1730, #E8622B); place-items: end center; padding-bottom: 19svh; } /* under the rainbow */
 .bridge-air { background: linear-gradient(#0F1F3B, #7A929C); }
 .bridge-end { background: linear-gradient(#A9CBE6, #0F1F3B); }
 

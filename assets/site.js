@@ -1587,3 +1587,250 @@ class GlassDrops {
   nimbi.addEventListener('load', recast);
   phone.addEventListener('load', recast);
 })();
+
+/* Bridges between the chapters: not pinned. Each draws on its own canvas from how far it has
+ * scrolled through the screen (p: 0 as it enters at the bottom, 1 as it leaves at the top), plus a
+ * little idle motion in time. The loop runs only while a bridge is on screen. Reduced motion: one
+ * still frame. */
+(() => {
+  'use strict';
+  const { clamp, seg, ease, smooth, lerp, rand, fitCanvas, reduce } = Lab;
+  const TAU = Math.PI * 2;
+
+  // The water chapter's poster cloud, as a path in a 240 x 110 box.
+  const CLOUD = new Path2D();
+  for (const [x, y, r] of [[70, 62, 34], [118, 46, 44], [172, 64, 32]]) { CLOUD.moveTo(x + r, y); CLOUD.arc(x, y, r, 0, TAU); }
+  CLOUD.roundRect(34, 62, 176, 40, 20);
+  function cloud(ctx, x, y, w, body, shade, alpha = 1) {
+    const s = w / 240;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = shade; ctx.translate(9, 11); ctx.fill(CLOUD);
+    ctx.fillStyle = body; ctx.translate(-9, -11); ctx.fill(CLOUD);
+    ctx.restore();
+  }
+
+  function stars(n, y0, y1) {
+    return Array.from({ length: n }, () => ({ x: Math.random(), y: rand(y0, y1), r: rand(0.6, 1.7), ph: rand(0, TAU), sp: rand(1, 2.6) }));
+  }
+  function drawStars(ctx, list, W, H, alpha, t, weight) {
+    if (alpha <= 0.01) return;
+    ctx.fillStyle = '#F3EAD3';
+    for (const s of list) {
+      const a = alpha * (0.55 + 0.45 * Math.sin(t * s.sp + s.ph)) * (weight ? weight(s.y) : 1);
+      if (a <= 0.02) continue;
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---- The storm passes: the rain thins, the clouds part, a rainbow sweeps across. ----
+  function storm() {
+    const N = 150, rx = new Float32Array(N), ry = new Float32Array(N), rl = new Float32Array(N), rv = new Float32Array(N);
+    const CLOUDS = [
+      { x: 0.04, y: -0.02, w: 0.44, dir: -1 }, { x: 0.52, y: -0.05, w: 0.52, dir: 1 },
+      { x: 0.24, y: 0.12, w: 0.34, dir: -1 }, { x: 0.66, y: 0.15, w: 0.36, dir: 1 },
+    ];
+    const BANDS = ['#D9531F', '#F0913A', '#FDDE74', '#7CC08B', '#85D6FC'];
+    return {
+      still: 0.62,
+      resize(W, H) {
+        for (let i = 0; i < N; i++) { rx[i] = rand(-0.1, 1.05) * W; ry[i] = rand(0, H); rl[i] = rand(14, 26); rv[i] = rand(700, 1000); }
+      },
+      frame(ctx, p, t, dt, W, H) {
+        // Rainbow: drawn from its left foot up and over, as the clouds clear.
+        const k = smooth(seg(p, 0.3, 0.74));
+        if (k > 0) {
+          const cx = W / 2, cy = H * 0.64, R = Math.min(W * 0.46, H * 0.5), bw = R * 0.075; // arched over the words
+          ctx.lineWidth = bw + 1;
+          ctx.lineCap = 'butt';
+          BANDS.forEach((c, i) => {
+            ctx.strokeStyle = c;
+            ctx.beginPath();
+            ctx.arc(cx, cy, R - bw * (i + 0.5), Math.PI, Math.PI + Math.PI * k);
+            ctx.stroke();
+          });
+        }
+        // Rain: the last of it, thinning out.
+        const rain = 1 - smooth(seg(p, 0.12, 0.6));
+        const n = Math.round(N * rain);
+        if (n) {
+          ctx.strokeStyle = 'rgba(243, 234, 211, 0.42)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) {
+            ry[i] += rv[i] * dt; rx[i] += rv[i] * dt * 0.18;
+            if (ry[i] > H) { ry[i] = -rl[i]; rx[i] = rand(-0.1, 1.05) * W; }
+            ctx.moveTo(rx[i], ry[i]); ctx.lineTo(rx[i] + rl[i] * 0.18, ry[i] + rl[i]);
+          }
+          ctx.stroke();
+        }
+        // Clouds: part to either side and lighten as they go.
+        const part = ease(seg(p, 0.08, 0.72));
+        const body = part < 0.5 ? '#2E3A5E' : '#4A5878', shade = part < 0.5 ? '#1B2440' : '#2E3A5E';
+        CLOUDS.forEach((c, i) => {
+          const w = Math.min(c.w * W, 460);
+          const x = c.x * W + c.dir * part * W * 0.75 + Math.sin(t * 0.3 + i) * 6;
+          cloud(ctx, x, c.y * H, w, body, shade, 1 - 0.3 * part);
+        });
+      },
+    };
+  }
+
+  // ---- Then the air turns: the night's stars go, wind curls across with leaves, fog rolls in. ----
+  function air(el) {
+    const turn = el.querySelector('.turn');
+    const sky = stars(46, 0.03, 0.5);
+    const LINES = Array.from({ length: 6 }, (_, i) => ({ y: 0.2 + i * 0.12 + rand(-0.03, 0.03), ph: rand(0, 1), sp: rand(0.75, 1.15), c: i % 2 ? '#F3EAD3' : '#85D6FC' }));
+    const LEAVES = Array.from({ length: 10 }, (_, i) => ({ y: rand(0.2, 0.85), ph: rand(0, 1), sp: rand(0.9, 1.4), sz: rand(0.8, 1.3), c: ['#C9762E', '#E3A33B', '#8FA84A'][i % 3] }));
+    let puff = null, lastTurn = '';
+    const makePuff = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(236, 242, 244, 1)'); gr.addColorStop(1, 'rgba(236, 242, 244, 0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      return c;
+    };
+    return {
+      still: 0.55,
+      frame(ctx, p, t, dt, W, H) {
+        drawStars(ctx, sky, W, H, 1 - smooth(seg(p, 0.15, 0.6)), t);
+        const gust = smooth(seg(p, 0.12, 0.45)) * (1 - 0.45 * seg(p, 0.8, 1));
+        const u = clamp(Math.min(W, H) / 500, 0.7, 1.6);
+
+        // Wind: streaks running right and curling up at their heads, like Nimbi's.
+        if (gust > 0.01) {
+          const L = W * 0.42, span = W + L + 160, kx = TAU / (W * 0.55), A = H * 0.025, r = 16 * u;
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.2 * u;
+          for (const ln of LINES) {
+            const head = ((t * W * 0.32 * ln.sp + ln.ph * span + p * W * 1.4) % span) - 80;
+            const yAt = (x) => ln.y * H + A * Math.sin(x * kx + t * 1.2 + ln.ph * 9);
+            ctx.globalAlpha = gust * 0.85;
+            ctx.strokeStyle = ln.c;
+            ctx.beginPath();
+            for (let x = head - L; x <= head; x += 10) ctx.lineTo(x, yAt(x));
+            const hy = yAt(head), cx = head, cy = hy - r;
+            for (let s = 0; s <= Math.PI * 1.7; s += 0.25) {
+              const rr = r * (1 - s / (Math.PI * 2.6)), a = Math.PI / 2 - s;
+              ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+            }
+            ctx.stroke();
+          }
+          // Leaves, tumbling along.
+          for (const lf of LEAVES) {
+            const span2 = W + 120;
+            const x = ((t * W * 0.38 * lf.sp + lf.ph * span2 + p * W * 1.8) % span2) - 60;
+            const y = lf.y * H + Math.sin(t * 2.2 + lf.ph * 7) * H * 0.04;
+            ctx.save();
+            ctx.globalAlpha = gust;
+            ctx.translate(x, y); ctx.rotate(t * 3 * lf.sp + lf.ph * 9);
+            ctx.fillStyle = lf.c;
+            ctx.beginPath(); ctx.ellipse(0, 0, 8 * u * lf.sz, 3.6 * u * lf.sz, 0, 0, TAU); ctx.fill();
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Fog, rolling in low from the right.
+        const fog = smooth(seg(p, 0.4, 0.95));
+        if (fog > 0.01) {
+          puff = puff || makePuff();
+          const s = Math.max(W * 0.42, 260);
+          ctx.globalAlpha = 0.5 * fog;
+          for (let i = 0; i < 8; i++) {
+            const x = W * (i / 7) + (1 - fog) * W * 0.5 + Math.sin(t * 0.25 + i) * 18 - s / 2;
+            ctx.drawImage(puff, x, H * (0.74 + (i % 3) * 0.07) - s / 2, s, s);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // The word itself turns in the gusts.
+        if (turn) {
+          const deg = -11 * gust * (0.65 + 0.35 * Math.sin(t * 1.7));
+          const v = `rotate(${deg.toFixed(2)}deg)`;
+          if (v !== lastTurn) { lastTurn = v; turn.style.transform = v; }
+        }
+      },
+    };
+  }
+
+  // ---- Clear skies: the last clouds evaporate, the stars come out, a shooting star crosses. ----
+  function clear() {
+    const sky = stars(80, 0.3, 0.98);
+    const CLOUDS = [{ x: 0.06, y: 0.06, w: 0.36, dir: -1 }, { x: 0.6, y: 0.03, w: 0.4, dir: 1 }, { x: 0.34, y: 0.2, w: 0.26, dir: 1 }];
+    return {
+      still: 0.7,
+      frame(ctx, p, t, dt, W, H) {
+        const gone = smooth(seg(p, 0.12, 0.55));
+        if (gone < 1) {
+          CLOUDS.forEach((c, i) => {
+            const k = 1 - 0.65 * gone, w = Math.min(c.w * W, 420) * k;
+            const x = c.x * W + c.dir * gone * W * 0.12 + (Math.min(c.w * W, 420) - w) / 2 + Math.sin(t * 0.3 + i) * 5;
+            cloud(ctx, x, c.y * H + gone * 30, w, '#F6EEDB', '#C8D3DE', 1 - gone);
+          });
+        }
+        drawStars(ctx, sky, W, H, smooth(seg(p, 0.3, 0.75)), t, (y) => seg(y, 0.3, 0.8));
+        // One shooting star, crossing as the page scrolls.
+        const q = seg(p, 0.5, 0.82);
+        if (q > 0 && q < 1) {
+          const e = ease(q), hx = lerp(W * 0.12, W * 0.9, e), hy = lerp(H * 0.42, H * 0.7, e);
+          const len = Math.min(W * 0.22, 260) * Math.sin(Math.PI * q);
+          const dx = W * 0.78, dy = H * 0.28, m = Math.hypot(dx, dy);
+          const tx = hx - (dx / m) * len, ty = hy - (dy / m) * len;
+          const g = ctx.createLinearGradient(tx, ty, hx, hy);
+          g.addColorStop(0, 'rgba(243, 234, 211, 0)'); g.addColorStop(1, 'rgba(243, 234, 211, 0.95)');
+          ctx.strokeStyle = g; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+          ctx.fillStyle = '#F3EAD3';
+          ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, TAU); ctx.fill();
+        }
+      },
+    };
+  }
+
+  const SCENES = { storm, air, clear };
+  const perfAll = location.hash === '#perf' ? (window.__labPerf = window.__labPerf || {}) : null;
+
+  for (const el of document.querySelectorAll('.bridge[data-bridge]')) {
+    const make = SCENES[el.dataset.bridge];
+    const canvas = el.querySelector('.bridge-fx');
+    if (!make || !canvas) continue;
+    const scene = make(el);
+    const perf = perfAll ? (perfAll['bridge-' + el.dataset.bridge] = { frames: 0, ms: 0, maxMs: 0 }) : null;
+    let ctx = null, W = 0, H = 0, last = 0, raf = 0;
+    const progress = () => {
+      const r = el.getBoundingClientRect(), vh = window.innerHeight;
+      return clamp((vh - r.top) / (vh + r.height));
+    };
+    const draw = (now) => {
+      if (!ctx) return;
+      const still = reduce.matches;
+      const dt = !still && last ? clamp((now - last) / 1000, 0, 0.05) : 0;
+      last = now;
+      ctx.clearRect(0, 0, W, H);
+      scene.frame(ctx, still ? scene.still : progress(), still ? 0 : now / 1000, dt, W, H);
+    };
+    const resize = () => {
+      W = el.clientWidth; H = el.clientHeight;
+      if (!W || !H) return;
+      ctx = fitCanvas(canvas, W, H, 1.6e6);
+      if (scene.resize) scene.resize(W, H);
+      draw(performance.now());
+    };
+    new ResizeObserver(resize).observe(el);
+    if (reduce.matches) continue;
+    const frame = (now) => {
+      raf = requestAnimationFrame(frame);
+      const t0 = perf ? performance.now() : 0;
+      draw(now);
+      if (perf) { const ms = performance.now() - t0; perf.frames++; perf.ms += ms; perf.maxMs = Math.max(perf.maxMs, ms); }
+    };
+    new IntersectionObserver((entries) => {
+      if (entries[entries.length - 1].isIntersecting) { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }).observe(el);
+  }
+})();
