@@ -507,6 +507,9 @@ class GlassDrops {
   // The storm's hint says what this device can do: a touch phone that vibrates feels the thunder.
   const coarse = matchMedia('(pointer: coarse)').matches;
   const HINT = coarse ? (canVibrate ? 'Tap to feel it' : 'Tap for lightning') : 'Click for lightning';
+  // With #vibe in the URL, the hint stays up during the storm and reports what the browser said.
+  const VIBE_DEBUG = location.hash === '#vibe';
+  const report = (msg) => { for (const h of document.querySelectorAll('#water .hint')) h.textContent = msg; };
 
   // Stage 1 (0..1/3) cloudy, stage 2 (1/3..2/3) rain, stage 3 (2/3..1) storm.
   const SKY = ramp([[0.02, '#2E6FAE'], [0.30, '#52718C'], [0.60, '#445F7A'], [0.74, '#0F1F3B'], [1, '#0A1730']]);
@@ -584,7 +587,10 @@ class GlassDrops {
     function fire(now, atX) {
       flash = { t0: now, bolt: makeBolt(atX) };
       nextFlashAt = now + rand(1400, 4200);
-      if (unlocked && canVibrate) navigator.vibrate(RUMBLE);
+      if (unlocked && canVibrate) {
+        const ok = navigator.vibrate(RUMBLE);
+        if (VIBE_DEBUG) report(`vibrate: ${ok ? 'accepted' : 'refused'} · tap active: ${navigator.userActivation ? navigator.userActivation.isActive : '?'}`);
+      } else if (VIBE_DEBUG) report(canVibrate ? 'vibrate: waiting for a tap' : 'vibrate: not supported here');
     }
 
     // Flash brightness over time since the strike: bright, dip, re-strike, fade.
@@ -740,7 +746,7 @@ class GlassDrops {
         fire(now, x);
       },
 
-      hint: (st) => st === 2 && !struck,
+      hint: (st) => st === 2 && (VIBE_DEBUG || !struck),
     };
   }
 
