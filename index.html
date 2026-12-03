@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#2E6FAE">
+<title>Nimbi · Weather you can play with</title>
+<meta name="description" content="Nimbi is a weather app for Android you can play with: wipe the fog, chase the light, feel the thunder. No ads. No tracking.">
+<link rel="canonical" href="https://nimbiweather.app/">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="cloud" viewBox="0 0 240 110">
+    <circle cx="70" cy="62" r="34"/><circle cx="118" cy="46" r="44"/><circle cx="172" cy="64" r="32"/>
+    <rect x="34" y="62" width="176" height="40" rx="20"/>
+  </symbol>
+</svg>
+
+<header class="hero">
+  <canvas class="hero-sky" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <p class="wordmark cast"><span>Nimbi</span></p>
+    <div class="hero-copy">
+      <h1 class="display cast"><span>Weather</span> <span>you</span> <span>can</span> <span>play</span> <span>with.</span></h1>
+      <p class="hero-sub">A weather app for Android.</p>
+      <!-- TODO: the Google Group URL for the beta. -->
+      <a class="pill" href="#beta">Join the beta</a>
+    </div>
+    <div class="hero-art">
+      <div class="hero-phone">
+        <div class="bezel">
+          <div class="screen">
+            <img class="on" src="assets/img/screen-hero.webp" width="600" height="1234" alt="Nimbi main screen: 72° and a clear sky in Las Vegas" fetchpriority="high">
+          </div>
+        </div>
+      </div>
+      <img class="hero-nimbi" src="assets/img/nimbi.svg" width="1295" height="1055" alt="Nimbi, a little cloud, winking">
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="chapter" id="water" aria-label="Water chapter">
+  <div class="stage" data-stage="0">
+    <div class="layer clouds" aria-hidden="true">
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+      <div class="cloud"><svg viewBox="0 0 240 110"><use class="s" href="#cloud" x="9" y="11"/><use class="b" href="#cloud"/></svg></div>
+    </div>
+
+    <div class="layer city" aria-hidden="true">
+      <img class="far" src="assets/img/water/city-far.webp" width="837" height="383" alt="" loading="lazy" decoding="async">
+      <img class="mid" src="assets/img/water/city-mid.webp" width="723" height="332" alt="" loading="lazy" decoding="async">
+      <img class="near" src="assets/img/water/city-near.webp" width="526" height="430" alt="" loading="lazy" decoding="async">
+      <div class="ground"></div>
+    </div>
+
+    <canvas class="layer rain" aria-hidden="true"></canvas>
+    <div class="layer flash" aria-hidden="true"></div>
+
+    <div class="content">
+      <div class="phone-slot">
+        <div class="phone">
+          <div class="phone-shadow" aria-hidden="true"></div>
+          <div class="bezel">
+            <div class="screen">
+              <img class="on" src="assets/img/water/screen-cloudy.webp" width="600" height="1234" alt="Nimbi main screen: 72°, a few clouds" loading="lazy" decoding="async">
+              <img src="assets/img/water/screen-rain.webp" width="600" height="1258" alt="Nimbi precipitation page: the rain basin filling" loading="lazy" decoding="async">
+              <img src="assets/img/water/screen-storm.webp" width="600" height="1258" alt="Nimbi main screen in a storm, lightning across the numerals" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy">
+        <p class="kicker">Water</p>
+        <div class="lines">
+          <div class="line on"><h2 class="display">Clouds roll in.</h2></div>
+          <div class="line" aria-hidden="true"><h2 class="display">Tilt it. Spill it.</h2></div>
+          <div class="line" aria-hidden="true"><h2 class="display">Feel the thunder.</h2></div>
+        </div>
+        <div class="dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+        <p class="hint" aria-hidden="true">Tap to feel it</p>
+      </div>
+    </div>
+
+    <canvas class="overlay glass live-only" aria-hidden="true"></canvas>
+  </div>
+</section>
+
+<div class="bridge bridge-sky"><h2 class="display">The storm passes.</h2></div>
+
+<section class="chapter" id="sky" aria-label="Sky chapter">
+  <div class="stage" data-stage="0">
+    <canvas class="layer world" aria-hidden="true"></canvas>
+
+    <div class="content">
+      <div class="phone-slot">
+        <div class="phone">
+          <div class="phone-shadow" aria-hidden="true"></div>
+          <div class="bezel">
+            <div class="screen">
+              <img class="on" src="assets/img/sky/screen-noon.webp" width="600" height="1258" alt="Nimbi temperature page: lava numerals at 108°" loading="lazy" decoding="async">
+              <img src="assets/img/sky/screen-golden.webp" width="600" height="1258" alt="Nimbi sun page: the study at golden hour" loading="lazy" decoding="async">
+              <img src="assets/img/sky/screen-night.webp" width="600" height="1258" alt="Nimbi moon page: the bedroom under a full moon" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy">
+        <p class="kicker">Sky</p>
+        <div class="lines">
+          <div class="line on"><h2 class="display">Too hot? Grab the hose.</h2></div>
+          <div class="line" aria-hidden="true"><h2 class="display">Chase the light.</h2><p class="sub">The cat's already on it.</p></div>
+          <div class="line" aria-hidden="true"><h2 class="display">Jump on the bed.</h2></div>
+        </div>
+        <div class="dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="bridge bridge-air"><h2 class="display">Then the air turns.</h2></div>
+
+<section class="chapter" id="air" aria-label="Air chapter">
+  <div class="stage" data-stage="0">
+    <div class="layer wind" aria-hidden="true">
+      <img class="wind-sky" src="assets/img/air/wind-sky.webp" width="852" height="1846" alt="" loading="lazy" decoding="async">
+      <img class="wind-houses" src="assets/img/air/wind-houses.webp" width="760" height="491" alt="" loading="lazy" decoding="async">
+      <img class="wind-houses-left" src="assets/img/air/wind-houses-left.webp" width="760" height="420" alt="" loading="lazy" decoding="async">
+      <div class="wind-ground"></div>
+      <img class="wind-tree" src="assets/img/air/wind-tree.webp" width="640" height="1023" alt="" loading="lazy" decoding="async">
+    </div>
+    <canvas class="layer gusts" aria-hidden="true"></canvas>
+
+    <div class="content">
+      <div class="phone-slot">
+        <div class="phone">
+          <div class="phone-shadow" aria-hidden="true"></div>
+          <div class="bezel">
+            <div class="screen">
+              <img class="on" src="assets/img/air/screen-fog.webp" width="600" height="1234" alt="Nimbi main screen in fog: 50°, can't see a thing" loading="lazy" decoding="async">
+              <img src="assets/img/air/screen-wind.webp" width="600" height="1258" alt="Nimbi wind page: the snow globe mid-shake" loading="lazy" decoding="async">
+              <img src="assets/img/air/screen-freeze.webp" width="600" height="1258" alt="Nimbi temperature page: ice numerals at −12°" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy">
+        <p class="kicker">Air</p>
+        <div class="lines">
+          <div class="line on"><h2 class="display">Wipe it clear.</h2></div>
+          <div class="line" aria-hidden="true"><h2 class="display">Shake it.</h2></div>
+          <div class="line" aria-hidden="true"><h2 class="display">Throw a snowball.</h2></div>
+        </div>
+        <div class="dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+        <p class="hint" aria-hidden="true"></p>
+      </div>
+    </div>
+
+    <!-- The visitor's glass: fog, frost and snowball splats. -->
+    <canvas class="overlay glass" aria-hidden="true"></canvas>
+  </div>
+</section>
+
+<div class="bridge bridge-end"><h2 class="display">Clear skies.</h2></div>
+</main>
+
+<footer class="foot">
+  <div class="sleeper">
+    <img src="assets/img/nimbi-asleep.svg" width="1295" height="1055" alt="Nimbi, asleep" loading="lazy">
+    <span class="zz" aria-hidden="true">z</span><span class="zz" aria-hidden="true">z</span><span class="zz" aria-hidden="true">z</span>
+  </div>
+  <h2 class="display">Goodnight.</h2>
+  <p class="promise">No ads. No tracking.</p>
+  <nav aria-label="Site">
+    <a href="privacy/">Privacy</a>
+    <a href="support/">Support</a>
+    <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+  </nav>
+  <p class="fine">© studio 88mph</p>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>
