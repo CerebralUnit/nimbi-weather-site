@@ -1444,7 +1444,7 @@ class GlassDrops {
 
 /* Hero: a flat blue poster. The sun starts behind Nimbi at the upper left, as in the logo, and
  * swings over to the right as the page scrolls; every long hard shadow (the headline's, the
- * button's, Nimbi's and the tilted phone's) swings with it. The hero isn't pinned: the loop only
+ * button's, Nimbi's and the phone's) swings with it. The hero isn't pinned: the loop only
  * reads how far it has scrolled away.
  *
  * Shadows: the casters are drawn once, opaque, into a base canvas (on resize and when the font
@@ -1493,28 +1493,11 @@ class GlassDrops {
       const b = boxOf(pill);
       g.beginPath(); g.roundRect(b.l, b.t, b.w, b.h, b.h / 2); g.fill();
     }
-    // The phone: its outline (a rounded rectangle) through the same 3D transform as the CSS's,
-    // about its centre, projected onto the page.
-    {
-      const a = boxOf(art), w = phone.offsetWidth, h = phone.offsetHeight, r = w * 0.14;
-      const cx = a.l + a.w / 2, cy = a.t + a.h / 2;
-      const tf = getComputedStyle(phone).transform;
-      const m = tf && tf !== 'none' ? new DOMMatrix(tf) : new DOMMatrix();
-      g.beginPath();
-      const corners = [[w / 2 - r, -h / 2 + r, -90], [w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 90], [-w / 2 + r, -h / 2 + r, 180]];
-      for (const [x0, y0, start] of corners) {
-        for (let k = 0; k <= 6; k++) {
-          const ang = (start + k * 15) * Math.PI / 180;
-          const q = m.transformPoint(new DOMPoint(x0 + Math.cos(ang) * r, y0 + Math.sin(ang) * r, 0, 1));
-          g.lineTo(cx + q.x / q.w, cy + q.y / q.w);
-        }
-      }
-      g.closePath();
-      g.fill();
-    }
-    if (nimbi.complete && nimbi.naturalWidth) {
-      const b = boxOf(nimbi);
-      g.drawImage(nimbi, b.l, b.t, b.w, b.h);
+    // The phone and Nimbi: their own pictures, by their alpha.
+    for (const img of [phone, nimbi]) {
+      if (!img.complete || !img.naturalWidth) continue;
+      const b = boxOf(img);
+      g.drawImage(img, b.l, b.t, b.w, b.h);
     }
     // The sun sits around the phone's centre, behind Nimbi to begin with.
     const a = boxOf(art);
@@ -1599,4 +1582,5 @@ class GlassDrops {
   const recast = () => { if (bctx) { drawCasters(); lastTheta = NaN; paint(progress()); } };
   if (document.fonts) document.fonts.ready.then(recast);
   nimbi.addEventListener('load', recast);
+  phone.addEventListener('load', recast);
 })();

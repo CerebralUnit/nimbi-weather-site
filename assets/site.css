@@ -358,33 +358,24 @@ body {
 .pill:hover { background: #fff; }
 .pill:focus-visible { outline: 3px solid var(--cream); outline-offset: 4px; }
 
-/* The phone is turned in 3D like the art direction's: rolled a little clockwise, its top tipped
- * away and its right edge toward us. The hero script reads this transform to cast its shadow. */
+/* The phone: a turned handset with the screen composited in, one image (assets/img/hero-phone.webp). */
 .hero-art {
   /* On a phone the whole poster fits the first screen: the words take about 430px. */
-  --ph: clamp(300px, calc(100svh - 460px), min(100vw, 560px));
-  --pw: calc(var(--ph) * 0.4925);
+  --ph: clamp(300px, calc(100svh - 450px), min(110vw, 580px));
+  --pw: calc(var(--ph) * 0.5736);
   position: relative;
   align-self: center;
   width: var(--pw);
   height: var(--ph);
-  margin-left: calc(var(--pw) * 0.5);
+  margin-left: calc(var(--pw) * 0.42);
 }
-.hero-phone {
-  --r: calc(var(--pw) * 0.14);
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform: perspective(calc(var(--ph) * 2.4)) rotateZ(4deg) rotateX(14deg) rotateY(-16deg);
-}
-/* The phone's thickness, showing along its near edges. */
-.hero-phone .bezel { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), calc(var(--pw) * -0.025) calc(var(--pw) * 0.02) 0 #262B36; }
+.hero-phone { display: block; width: 100%; height: 100%; }
 .hero-nimbi {
   position: absolute;
   z-index: 1;
-  left: -70%;
-  top: 4%;
-  width: 76%;
+  left: -58%;
+  top: 2%;
+  width: 64%;
   height: auto;
 }
 
@@ -398,7 +389,7 @@ body {
   .wordmark { grid-column: 1 / -1; }
   .hero-copy { justify-self: start; align-self: center; text-align: left; max-width: 40rem; padding-bottom: 6svh; }
   .hero-copy h1 { font-size: clamp(4.4rem, 7.4vw, 8.4rem); }
-  .hero-art { --ph: min(76svh, 720px); margin-left: calc(var(--pw) * 0.5); }
+  .hero-art { --ph: min(78svh, 740px); margin-left: calc(var(--pw) * 0.42); }
 }
 
 /* ---- Between chapters: one line, over the last sky of one chapter turning into the next ---- */
